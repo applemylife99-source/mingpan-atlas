@@ -5,6 +5,9 @@ const byId = id => document.getElementById(id);
 const demo = {date:'1996-04-18',time:'09:30',zone:'Asia/Taipei',sex:'女'};
 const form = byId('birth-form');
 const dateField = byId('birth-date'), timeField = byId('birth-time'), zoneField = byId('birth-zone');
+const dateDisplay = byId('birth-date-display'), timeDisplay = byId('birth-time-display');
+const dateFormat = new Intl.DateTimeFormat('zh-TW',{year:'numeric',month:'numeric',day:'numeric',timeZone:'UTC'});
+const timeFormat = new Intl.DateTimeFormat('zh-TW',{hour:'numeric',minute:'2-digit',hour12:true,timeZone:'UTC'});
 const repeatedField = byId('repeated-field'), laterField = byId('birth-later'), nameField = byId('birth-name');
 const chartArea = byId('chart'), tabs = Array.from(document.querySelectorAll('[role="tab"]'));
 const promptField = byId('prompt-text'), scope = byId('export-scope'), focus = byId('focus');
@@ -56,10 +59,17 @@ function fillSample() {
   generate(true);
 }
 function setDirty() {
+  syncBirthPickerValues();
   dirty = JSON.stringify(readInput()) !== JSON.stringify(result?.input);
   notice.hidden = !dirty;
   if (dirty) promptField.value = '';
   else updatePrompt();
+}
+function syncBirthPickerValues() {
+  const date = dateField.valueAsDate;
+  const time = timeField.valueAsDate;
+  dateDisplay.textContent = date ? dateFormat.format(date) : '選擇日期';
+  timeDisplay.textContent = time ? timeFormat.format(time) : '選擇時間';
 }
 function generate(sample = false) {
   try {
@@ -227,6 +237,10 @@ form.addEventListener('input',e => {
   formError.hidden = true;
   setDirty();
 });
+form.addEventListener('change',e => {
+  if (e.target === dateField || e.target === timeField) setDirty();
+});
+window.addEventListener('pageshow',syncBirthPickerValues);
 function selectTab(tab) {
   active = tab.dataset.key;
   for (const item of tabs) {

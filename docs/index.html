@@ -6,8 +6,8 @@
 <meta name="theme-color" content="#11101c">
 <meta name="description" content="一次輸入出生資料，排出八字、紫微斗數、人類圖與生命靈數，並複製 AI 解讀文本。">
 <title>命盤研習所</title>
-<link rel="stylesheet" href="./style.css?v=3">
-<script src="./app.js?v=2" defer></script>
+<link rel="stylesheet" href="./style.css?v=4">
+<script src="./app.js?v=4" defer></script>
 </head>
 <body>
 <header class="topbar">
@@ -36,8 +36,18 @@
       </div>
       <form id="birth-form">
         <label class="field">稱呼 <span class="optional">選填</span><input id="birth-name" name="name" maxlength="40" placeholder="輸入稱呼" autocomplete="off"></label>
-        <label class="field birth-date-field">國曆生日<span class="picker-control"><input required type="date" id="birth-date" name="date" min="1901-01-01" max="2099-12-31"></span></label>
-        <label class="field birth-time-field">出生時間<span class="picker-control"><input required type="time" id="birth-time" name="time"></span></label>
+        <label class="field birth-date-field">國曆生日
+          <span class="picker-control">
+            <input required type="date" id="birth-date" name="date" min="1901-01-01" max="2099-12-31">
+            <span id="birth-date-display" class="picker-value" aria-hidden="true"></span>
+          </span>
+        </label>
+        <label class="field birth-time-field">出生時間
+          <span class="picker-control">
+            <input required type="time" id="birth-time" name="time">
+            <span id="birth-time-display" class="picker-value" aria-hidden="true"></span>
+          </span>
+        </label>
         <label class="field">出生地時區<select required id="birth-zone" name="zone"></select></label>
         <label class="field" id="repeated-field" hidden>夏令時間回調<select name="later" id="birth-later"><option value="0">第一次出現的時間</option><option value="1">第二次出現的時間</option></select></label>
         <fieldset class="field sex-field">

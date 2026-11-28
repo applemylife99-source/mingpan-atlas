@@ -153,6 +153,7 @@ canvas { display:block; width:100%; max-width:380px; height:auto; margin:auto; b
 #toast { position:fixed; z-index:2; right:22px; bottom:20px; background:#e1d2ff; border:1px solid #d5bdfd; color:#211630; border-radius:10px; max-width:calc(100vw - 44px); box-shadow:0 7px 20px #0006; font-size:.9rem; font-weight:700; }
 #toast:not(:empty) { padding:9px 13px; }
 .sr-only { position:absolute; width:1px; height:1px; padding:0; margin:-1px; overflow:hidden; clip-path:inset(50%); white-space:nowrap; border:0; }
+.picker-value { display:none; }
 @media (max-width:930px) {
   .frame { width:calc(100% - 40px); }.workspace { gap:16px; }.hero { padding-inline:30px; }.form-card { padding:17px; }
   .chart-card,.export-card { padding:15px; }.art { right:-8%; opacity:.65; }
@@ -166,6 +167,7 @@ canvas { display:block; width:100%; max-width:380px; height:auto; margin:auto; b
   .generate,.privacy,.form-error { grid-column:1/-1; }
   /* iOS WebKit can add date/time input padding outside the declared width. */
   .picker-control {
+    position:relative;
     display:block;
     min-width:0;
     overflow:hidden;
@@ -196,6 +198,24 @@ canvas { display:block; width:100%; max-width:380px; height:auto; margin:auto; b
     text-align:center;
   }
   .result-top { margin-top:0; }.result-top .secondary { padding-inline:9px; }.desktop-break { display:none; }
+}
+@supports (-webkit-touch-callout: none) {
+  @media (max-width:720px) {
+    /* Center the visible value independently of the iOS picker’s internal layout. */
+    .picker-value:not(:empty) {
+      display:grid;
+      place-items:center;
+      position:absolute;
+      inset:0;
+      z-index:1;
+      background:inherit;
+      pointer-events:none;
+      line-height:1.25;
+      font-size:1rem;
+      font-weight:480;
+      white-space:nowrap;
+    }
+  }
 }
 @media (max-width:390px) {
   .tabs button { font-size:.8rem; }.tab-icon { margin-right:2px; }.mobile-break { display:inline; }.chart-card { padding:10px; }
