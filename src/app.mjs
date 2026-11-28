@@ -9,6 +9,7 @@ const repeatedField = byId('repeated-field'), laterField = byId('birth-later'), 
 const chartArea = byId('chart'), tabs = Array.from(document.querySelectorAll('[role="tab"]'));
 const promptField = byId('prompt-text'), scope = byId('export-scope'), focus = byId('focus');
 const copySingle = byId('copy-single'), copyAll = byId('copy-all'), topExport = byId('top-export');
+const preview = byId('export-preview'), copyHelp = byId('copy-help');
 const notice = byId('changed'), formError = byId('form-error');
 const today = Number(new Intl.DateTimeFormat('en',{timeZone:'Asia/Taipei',year:'numeric'}).format(new Date()));
 let year = today, result, active = 'bazi', isDemo = true, dirty = false, toastTimer;
@@ -57,7 +58,6 @@ function fillSample() {
 function setDirty() {
   dirty = JSON.stringify(readInput()) !== JSON.stringify(result?.input);
   notice.hidden = !dirty;
-  for (const b of [copySingle,copyAll,topExport]) b.disabled = dirty;
   if (dirty) promptField.value = '';
   else updatePrompt();
 }
@@ -164,21 +164,53 @@ function notify(message) {
   toastTimer = setTimeout(() => { byId('toast').textContent = ''; },3300);
 }
 async function copyText(selection) {
-  if (dirty || !result) return;
+  if (!ensureResult()) return;
   const content = exportPrompt(result,selection,focus.value);
   const label = selection === 'all' ? '四盤' : chartNames[selection];
+  copyHelp.hidden = true;
   try {
-    await navigator.clipboard.writeText(content);
-    notify('已複製'+label+'文本');
+    if (navigator.clipboard?.writeText) {
+      await navigator.clipboard.writeText(content);
+      notify('已複製'+label+'文本');
+      return;
+    }
   } catch {
-    byId('export-preview').open = true;
-    scope.value = selection === 'all' ? 'all' : 'single';
-    updatePrompt();
-    promptField.focus();
-    promptField.select();
-    if (document.execCommand('copy')) notify('已複製'+label+'文本');
-    else notify('文本已選取，請用裝置的複製功能。');
+    // In-app browsers may deny clipboard writes. Keep the selected text available.
   }
+  scope.value = selection === 'all' ? 'all' : 'single';
+  selectPrompt();
+  if (tryLegacyCopy()) notify('已複製'+label+'文本');
+  else copyHelp.hidden = false;
+}
+function ensureResult() {
+  if (result && !dirty) return true;
+  if (form.reportValidity() && generate()) return true;
+  notify('請確認出生資料後再匯出文本。');
+  if (!formError.hidden) formError.scrollIntoView({block:'nearest'});
+  return false;
+}
+function selectPrompt() {
+  preview.open = true;
+  updatePrompt();
+  promptField.focus();
+  promptField.select();
+  promptField.setSelectionRange(0,promptField.value.length);
+}
+function tryLegacyCopy() {
+  try { return document.execCommand?.('copy') === true; }
+  catch { return false; }
+}
+function downloadPrompt() {
+  if (!ensureResult()) return;
+  updatePrompt();
+  const url = URL.createObjectURL(new Blob([promptField.value],{type:'text/plain;charset=utf-8'}));
+  const link = document.createElement('a');
+  link.href = url;
+  link.download = '命盤研習所-'+(scope.value === 'all' ? '四盤' : chartNames[active])+'.txt';
+  document.body.append(link);
+  link.click();
+  link.remove();
+  setTimeout(() => URL.revokeObjectURL(url),60000);
 }
 
 form.addEventListener('submit',e => {
@@ -244,6 +276,10 @@ document.querySelector('.top-link').addEventListener('click',() => { byId('metho
 byId('example').addEventListener('click',fillSample);
 focus.addEventListener('input',updatePrompt);
 scope.addEventListener('change',updatePrompt);
+byId('select-prompt').addEventListener('click',() => {
+  if (ensureResult()) selectPrompt();
+});
+byId('download-prompt').addEventListener('click',downloadPrompt);
 copySingle.addEventListener('click',() => copyText(active));
 for (const b of [copyAll,topExport]) b.addEventListener('click',() => copyText('all'));
 fillSample();

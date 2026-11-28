@@ -6,8 +6,8 @@
 <meta name="theme-color" content="#11101c">
 <meta name="description" content="一次輸入出生資料，排出八字、紫微斗數、人類圖與生命靈數，並複製 AI 解讀文本。">
 <title>命盤研習所</title>
-<link rel="stylesheet" href="./style.css">
-<script src="./app.js" defer></script>
+<link rel="stylesheet" href="./style.css?v=2">
+<script src="./app.js?v=2" defer></script>
 </head>
 <body>
 <header class="topbar">
@@ -55,7 +55,7 @@
         <div><h2 id="results-title">命盤總覽</h2><p id="result-meta" class="subtext"></p></div>
         <button class="secondary" id="top-export" type="button">複製四盤文本</button>
       </div>
-      <p id="changed" class="notice" hidden>出生資料已變更。重新排盤即可更新結果。</p>
+      <p id="changed" class="notice" hidden>出生資料已變更。重新排盤或複製文本時會更新結果。</p>
       <nav class="tabs" role="tablist" aria-label="命盤系統">
         <button type="button" role="tab" id="tab-bazi" aria-controls="chart" aria-selected="true" data-key="bazi"><span class="tab-icon">▥</span>八字</button>
         <button type="button" role="tab" id="tab-ziwei" aria-controls="chart" aria-selected="false" data-key="ziwei" tabindex="-1"><span class="tab-icon">⊞</span>紫微斗數</button>
@@ -72,8 +72,13 @@
           <button type="button" id="copy-single" class="secondary">複製八字文本</button>
           <button type="button" id="copy-all" class="primary">複製四盤文本</button>
         </div>
-        <details id="export-preview"><summary>預覽解讀文本</summary>
+        <details id="export-preview"><summary>預覽與下載解讀文本</summary>
           <label class="field preview-label">預覽範圍<select id="export-scope"><option value="single">目前命盤</option><option value="all">全部四種命盤</option></select></label>
+          <p id="copy-help" class="notice" role="status" hidden>瀏覽器擋住了自動複製。可長按下方文字手動複製，或下載 .txt。</p>
+          <div class="preview-actions">
+            <button type="button" id="select-prompt" class="secondary">選取全文</button>
+            <button type="button" id="download-prompt" class="secondary">下載 .txt</button>
+          </div>
           <label for="prompt-text" class="sr-only">可複製的 AI 解讀文本</label><textarea id="prompt-text" readonly rows="10"></textarea>
         </details>
       </section>

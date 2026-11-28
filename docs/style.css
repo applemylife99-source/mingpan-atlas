@@ -115,6 +115,7 @@ td { color:var(--muted); }
 .export-actions { display:flex; gap:8px; flex-wrap:wrap; margin-top:11px; }
 #export-preview { margin-top:10px; }
 .preview-label { max-width:260px; margin-bottom:8px; }
+.preview-actions { display:flex; flex-wrap:wrap; gap:8px; }
 textarea { resize:vertical; font-size:.875rem; line-height:1.65; }
 .method-footer { margin:24px 0 40px; border-top:1px solid var(--border); padding-top:8px; color:var(--muted); }
 .method-footer p { margin:8px 0; }
