@@ -162,11 +162,46 @@ canvas { display:block; width:100%; max-width:380px; height:auto; margin:auto; b
   .hero h1 { font-size:clamp(2.05rem,8.6vw,3.4rem); }.hero p { font-size:.935rem; margin-top:12px; }.hero .art { right:-38%; opacity:.33; }
   .workspace { grid-template-columns:1fr; }.form-card { padding:16px; }
   #birth-form { grid-template-columns:repeat(2,minmax(0,1fr)); gap:11px; margin-top:13px; }
-  #birth-form > :first-child,#birth-form > :nth-child(4),#repeated-field,.sex-field,.generate,.privacy,.form-error { grid-column:1/-1; }
+  #birth-form > .field:not(.birth-date-field,.birth-time-field),
+  .generate,.privacy,.form-error { grid-column:1/-1; }
+  /* iOS WebKit can add date/time input padding outside the declared width. */
+  .picker-control {
+    display:block;
+    min-width:0;
+    overflow:hidden;
+    margin-top:6px;
+    border:1px solid #413752;
+    border-radius:9px;
+    background:#141222;
+  }
+  .picker-control:focus-within { outline:2px solid var(--mint); outline-offset:3px; }
+  .field .picker-control input:not([type=radio]) {
+    -webkit-appearance:none;
+    appearance:none;
+    min-inline-size:0;
+    max-inline-size:100%;
+    block-size:44px;
+    margin:0;
+    padding:0;
+    border:0;
+    border-radius:0;
+    background:transparent;
+    outline:none;
+    line-height:1.25;
+    text-align:center;
+  }
+  .picker-control input::-webkit-date-and-time-value {
+    min-width:0;
+    margin:0;
+    text-align:center;
+  }
   .result-top { margin-top:0; }.result-top .secondary { padding-inline:9px; }.desktop-break { display:none; }
 }
 @media (max-width:390px) {
   .tabs button { font-size:.8rem; }.tab-icon { margin-right:2px; }.mobile-break { display:inline; }.chart-card { padding:10px; }
   .pillar-grid { gap:4px; }.pillar { padding-inline:3px; }.hd-graph { grid-template-columns:1fr; }.number-main { grid-template-columns:1fr; }
   .zi-cell { padding:4px; font-size:.75rem; }.zi-cell small { font-size:.69rem; }
+}
+@media (max-width:360px) {
+  #birth-form { grid-template-columns:minmax(0,1fr); }
 }
