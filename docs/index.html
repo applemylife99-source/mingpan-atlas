@@ -1,0 +1,90 @@
+<!doctype html>
+<html lang="zh-Hant-TW">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="theme-color" content="#11101c">
+<meta name="description" content="一次輸入出生資料，排出八字、紫微斗數、人類圖與生命靈數，並複製 AI 解讀文本。">
+<title>命盤研習所</title>
+<link rel="stylesheet" href="./style.css">
+<script src="./app.js" defer></script>
+</head>
+<body>
+<header class="topbar">
+  <div class="frame top-inner">
+    <a class="brand" href="./"><span class="brand-icon" aria-hidden="true">✦</span>命盤研習所</a>
+    <a class="top-link" href="#methods">排盤規則</a>
+  </div>
+</header>
+<main class="frame">
+  <section class="hero" aria-labelledby="headline">
+    <div class="hero-content">
+      <h1 id="headline">一組生日，<br class="mobile-break"><em>四種命盤</em></h1>
+      <p>排出八字、紫微斗數、人類圖與生命靈數，<br class="desktop-break">一鍵複製完整命盤與提問，交給你慣用的 AI 解讀。</p>
+    </div>
+    <div class="art" aria-hidden="true">
+      <div class="orbit outer"><i></i></div><div class="orbit mid"><i></i></div><div class="orbit inner"></div>
+      <div class="art-line x"></div><div class="art-line y"></div>
+      <span class="art-star">✧</span><span class="art-sparkle one">✦</span><span class="art-sparkle two">✦</span><span class="art-sparkle three">✧</span>
+    </div>
+  </section>
+  <div class="workspace">
+    <aside class="form-card card" aria-labelledby="input-heading">
+      <div class="heading-row">
+        <div><h2 id="input-heading">出生資料</h2><p class="subtext">依出生地當時的鐘錶時間填寫。</p></div>
+        <button class="text-button" id="example" type="button">帶入範例</button>
+      </div>
+      <form id="birth-form">
+        <label class="field">稱呼 <span class="optional">選填</span><input id="birth-name" name="name" maxlength="40" placeholder="輸入稱呼" autocomplete="off"></label>
+        <label class="field">國曆生日<input required type="date" id="birth-date" name="date" min="1901-01-01" max="2099-12-31"></label>
+        <label class="field">出生時間<input required type="time" id="birth-time" name="time"></label>
+        <label class="field">出生地時區<select required id="birth-zone" name="zone"></select></label>
+        <label class="field" id="repeated-field" hidden>夏令時間回調<select name="later" id="birth-later"><option value="0">第一次出現的時間</option><option value="1">第二次出現的時間</option></select></label>
+        <fieldset class="field sex-field">
+          <legend>排盤性別</legend>
+          <div class="segmented"><label><input required type="radio" name="sex" value="男" checked><span>男</span></label><label><input required type="radio" name="sex" value="女"><span>女</span></label></div>
+          <small>供八字大運與紫微大限排盤使用。</small>
+        </fieldset>
+        <p id="form-error" class="form-error" role="alert" hidden></p>
+        <button class="primary generate" type="submit"><span aria-hidden="true">✧</span> 排出四種命盤</button>
+        <p class="privacy"><span aria-hidden="true">◇</span> 出生資料在瀏覽器內運算。</p>
+      </form>
+    </aside>
+    <section class="results" aria-labelledby="results-title">
+      <div class="result-top">
+        <div><h2 id="results-title">命盤總覽</h2><p id="result-meta" class="subtext"></p></div>
+        <button class="secondary" id="top-export" type="button">複製四盤文本</button>
+      </div>
+      <p id="changed" class="notice" hidden>出生資料已變更。重新排盤即可更新結果。</p>
+      <nav class="tabs" role="tablist" aria-label="命盤系統">
+        <button type="button" role="tab" id="tab-bazi" aria-controls="chart" aria-selected="true" data-key="bazi"><span class="tab-icon">▥</span>八字</button>
+        <button type="button" role="tab" id="tab-ziwei" aria-controls="chart" aria-selected="false" data-key="ziwei" tabindex="-1"><span class="tab-icon">⊞</span>紫微斗數</button>
+        <button type="button" role="tab" id="tab-hd" aria-controls="chart" aria-selected="false" data-key="hd" tabindex="-1"><span class="tab-icon">◇</span>人類圖</button>
+        <button type="button" role="tab" id="tab-number" aria-controls="chart" aria-selected="false" data-key="number" tabindex="-1"><span class="tab-icon">#</span>生命靈數</button>
+      </nav>
+      <article id="chart" class="card chart-card" role="tabpanel" aria-labelledby="tab-bazi" tabindex="0"></article>
+      <section id="export" class="card export-card" aria-labelledby="export-title">
+        <div class="heading-row export-heading">
+          <div class="export-title"><span class="export-icon" aria-hidden="true">✧</span><div><h2 id="export-title">AI 解讀文本</h2><p class="subtext">包含排盤資料與解讀指令，可貼到 ChatGPT 等 AI 工具。</p></div></div>
+        </div>
+        <label class="field focus-label">想了解的主題 <span class="optional">選填</span><input id="focus" maxlength="200" placeholder="例如：我適合的工作方式與職涯發展"></label>
+        <div class="export-actions">
+          <button type="button" id="copy-single" class="secondary">複製八字文本</button>
+          <button type="button" id="copy-all" class="primary">複製四盤文本</button>
+        </div>
+        <details id="export-preview"><summary>預覽解讀文本</summary>
+          <label class="field preview-label">預覽範圍<select id="export-scope"><option value="single">目前命盤</option><option value="all">全部四種命盤</option></select></label>
+          <label for="prompt-text" class="sr-only">可複製的 AI 解讀文本</label><textarea id="prompt-text" readonly rows="10"></textarea>
+        </details>
+      </section>
+    </section>
+  </div>
+  <details class="method-footer" id="methods">
+    <summary>排盤規則與資料來源</summary>
+    <div id="method-list"></div>
+    <p>命盤與解讀可作為象徵參考。</p>
+  </details>
+</main>
+<div id="toast" role="status" aria-live="polite"></div>
+</body>
+</html>
