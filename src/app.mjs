@@ -97,7 +97,7 @@ function baziView(c) {
   return header('bazi',c.lunar,'日主 '+c.day) +
     '<div class="pillar-grid">'+c.pillars.map((p,i) => `<div class="pillar ${i===2?'day':''}">
     <span class="pillar-name">${p.name}</span><strong class="pair"><span class="el-${p.stemElement}">${p.stem}</span><span class="el-${p.branchElement}">${p.branch}</span></strong>
-    <span class="pillar-god">${p.god}</span><div class="pillar-meta">${p.naYin}・${p.phase}<br>藏干 ${p.hidden.map(h=>h.stem).join('、')}</div></div>`).join('')+
+    <span class="pillar-god">${p.god}</span><div class="pillar-meta"><span>${p.naYin}</span><span>${p.phase}</span><span class="hidden-label">藏干</span><span>${p.hidden.map(h=>h.stem).join(' ')}</span></div></div>`).join('')+
     '</div><div class="elements"><span>表層五行</span>'+Object.entries(c.counts).map(([k,v])=>`<span class="el-${k}">${k} ${v}</span>`).join('')+'</div>'+
     `<details class="chart-extra"><summary>十神與大運</summary>
     <table aria-label="藏干十神"><thead><tr><th scope="col">四柱</th><th scope="col">藏干十神</th></tr></thead>
@@ -158,7 +158,8 @@ function numberView(c) {
 const views = {bazi:baziView,ziwei:ziweiView,hd:hdView,number:numberView};
 function render() {
   const {input,birth} = result;
-  byId('result-meta').textContent = [isDemo ? '範例命盤' : input.name, input.date+' '+input.time, 'UTC'+birth.zoned.offset].filter(Boolean).join(' · ');
+  byId('result-meta').textContent = [isDemo ? '範例命盤' : input.name, input.date+' '+input.time, 'UTC'+birth.zoned.offset,
+    birth.dst ? '夏令時間，八字／紫微以標準時間 '+birth.standard.toString().slice(11,16)+' 排盤' : ''].filter(Boolean).join(' · ');
   chartArea.innerHTML = views[active](result[active]);
   if (active === 'ziwei') showPalace(result.ziwei.palaces.findIndex(p => p.name === '命宮'));
   if (active === 'hd') drawBodygraph(byId('bodygraph'),result.hd);

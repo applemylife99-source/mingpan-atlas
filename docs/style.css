@@ -225,3 +225,8 @@ canvas { display:block; width:100%; max-width:380px; height:auto; margin:auto; b
 @media (max-width:360px) {
   #birth-form { grid-template-columns:minmax(0,1fr); }
 }
+
+/* 2026-12 polish */
+#toast:empty { display:none; }
+.pillar-meta span { display:block; }
+.pillar-meta .hidden-label { margin-top:4px; font-size:.72rem; color:var(--soft); }

@@ -5,8 +5,8 @@ import { Temporal } from '@js-temporal/polyfill';
 
 export const chartNames = { bazi: '八字', ziwei: '紫微斗數', hd: '人類圖', number: '生命靈數' };
 export const methods = {
-  bazi: '年以立春分界、月以十二節分界。日柱於 23:00 換日。日、時柱採出生地民用鐘錶時間，未校正真太陽時。起運採三日折一年。',
-  ziwei: '紫微斗數採 iztro 預設安星與四化，農曆正月初一換年，晚子時以翌日排盤，閏月前十五日按本月、十六日起按次月安命身。未校正真太陽時。',
+  bazi: '年以立春分界、月以十二節分界。日柱於 23:00 換日。日、時柱採出生地標準時間（遇夏令時間先扣除），未校正真太陽時。起運採三日折一年。',
+  ziwei: '紫微斗數採 iztro 預設安星與四化，農曆正月初一換年，晚子時以翌日排盤，閏月前十五日按本月、十六日起按次月安命身。時辰採出生地標準時間（遇夏令時間先扣除），未校正真太陽時。',
   hd: '採熱帶黃道、地心星曆及真月交點。設計時刻為太陽黃經比出生時刻早 88° 的時刻。交界附近的閘門或爻線會受出生時間精度與星曆差異影響。',
   number: '生日八碼直接加總，逐級縮減，生命靈數及相關生日數保留 11、22、33。流年數加總分析年份及出生月日，縮減為 1–9。生日數字盤只計 1–9。',
 };
@@ -28,7 +28,14 @@ export function birthInstant({ date, time, zone, later = false }) {
   if (!first.toPlainDateTime().equals(wall) || !second.toPlainDateTime().equals(wall)) {
     throw Error('這個出生時間落在夏令時間跳過的時段，請確認出生紀錄上的時間。');
   }
-  return { wall, zoned: later ? second : first, ambiguous: first.epochMilliseconds !== second.epochMilliseconds };
+  const zoned = later ? second : first;
+  // 夏令時間只是行政上把鐘撥快；八字、紫微的時辰要用當地標準時間。
+  // 取該年一月與七月較小的 UTC 偏移作為標準時間（南北半球都適用）。
+  const standardOffset = [1,7]
+    .map(month => Temporal.PlainDate.from({ year:wall.year, month, day:1 }).toZonedDateTime(zone))
+    .reduce((a,b) => a.offsetNanoseconds <= b.offsetNanoseconds ? a : b).offset;
+  const standard = zoned.withTimeZone(standardOffset).toPlainDateTime();
+  return { wall, zoned, standard, dst: !standard.equals(wall), ambiguous: first.epochMilliseconds !== second.epochMilliseconds };
 }
 
 function asSolar(p) {
@@ -43,7 +50,7 @@ function pillarOffset(pillar, direction) {
     branches[(branches.indexOf(pillar[1]) + direction + 12) % 12];
 }
 export function bazi(birth, sex) {
-  const clock = asSolar(birth.wall).getLunar();
+  const clock = asSolar(birth.standard).getLunar();
   const terms = asSolar(birth.zoned.withTimeZone('+08:00')).getLunar();
   const local = clock.getEightChar();
   local.setSect(1);
@@ -67,7 +74,7 @@ export function bazi(birth, sex) {
   const boundary = Date.parse(edge.toYmdHms().replace(' ','T') + '+08:00');
   const luckDays = Math.floor(Math.abs(boundary - birth.zoned.epochMilliseconds) / 720000);
   const luckYears = Math.floor(luckDays / 360), luckMonths = Math.floor(luckDays % 360 / 30);
-  const from = birth.wall.toPlainDate().add({years:luckYears,months:luckMonths,days:luckDays % 30});
+  const from = birth.standard.toPlainDate().add({years:luckYears,months:luckMonths,days:luckDays % 30});
   let pair = pillars[1].pair;
   const luck = Array.from({length:8}, (_,index) => {
     pair = pillarOffset(pair,forward ? 1 : -1);
@@ -92,8 +99,10 @@ function dayPhase(day, branch) {
   return phase[((index % 2 === 0 ? difference : -difference) + 12) % 12];
 }
 
-export function ziwei({date}, birth, sex) {
-  const chart = astro.bySolar(date, Math.floor((birth.wall.hour + 1) / 2), sex, true, 'zh-TW');
+export function ziwei(birth, sex) {
+  const { standard } = birth;
+  const date = `${standard.year}-${standard.month}-${standard.day}`;
+  const chart = astro.bySolar(date, Math.floor((standard.hour + 1) / 2), sex, true, 'zh-TW');
   const palaces = chart.palaces.map(p => ({
     name:p.name === '僕役' ? '交友' : p.name,
     branch:p.earthlyBranch, stem:p.heavenlyStem,
@@ -237,7 +246,7 @@ export function numerology(date, year) {
 export function calculate(input, year) {
   const birth = birthInstant(input);
   return {
-    input,birth,bazi:bazi(birth,input.sex),ziwei:ziwei(input,birth,input.sex),
+    input,birth,bazi:bazi(birth,input.sex),ziwei:ziwei(birth,input.sex),
     hd:humanDesign(birth),number:numerology(input.date,year),
   };
 }
@@ -294,6 +303,7 @@ export function exportPrompt(result, selected, focus) {
     ...(!numericalOnly ? [
       `出生時間：${input.time}｜出生地時區：${input.zone}（UTC${birth.zoned.offset}）`,
       ...(keys.includes('bazi') || keys.includes('ziwei') ? [`排盤性別：${input.sex}`] : []),
+      ...(birth.dst ? [`出生時間為夏令時間，八字與紫微已換算為標準時間 ${birth.standard.toString().replace('T',' ').slice(0,16)}。`] : []),
       ...(birth.ambiguous ? [`出生時間遇時鐘回調，採用${input.later ? '第二次' : '第一次'}出現的時間。`] : []),
     ] : []),
   ].filter(Boolean);

@@ -8,6 +8,6 @@
 
 ## 編輯與重建
 
-應用程式原始碼位於 `src/`，頁面、樣式與發布檔位於 `docs/`。執行 `npm ci` 安裝鎖定的依賴，再執行 `npm run build` 重建 `docs/app.js`。提交重建結果即可更新網站。
+應用程式原始碼位於 `src/`，頁面、樣式與發布檔位於 `docs/`。修改 `src/` 後推送到 GitHub，GitHub Actions（`.github/workflows/build.yml`）會自動執行 `npm ci` 與 `npm run build`，並把重建好的 `docs/app.js` 提交回同一個分支。也可以在本機執行這兩個指令手動重建。
 
 第三方授權請見 `docs/THIRD_PARTY_NOTICES.txt` 與 `docs/app.js.LEGAL.txt`。
