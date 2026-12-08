@@ -2,12 +2,25 @@ import { Solar } from 'lunar-javascript';
 import { astro } from 'iztro';
 import * as A from 'astronomy-engine';
 import { Temporal } from '@js-temporal/polyfill';
+import { western, vedic, apparentSolarHours } from './astrology.mjs';
+import { ninestar, meihua, maya, geneKeys, geneSequences } from './systems.mjs';
+import { placeById } from './places.mjs';
+export { geneSequences };
 
-export const chartNames = { bazi: '八字', ziwei: '紫微斗數', hd: '人類圖', number: '生命靈數' };
+export const chartNames = {
+  bazi: '八字', ziwei: '紫微斗數', western: '西洋占星', vedic: '吠陀占星', hd: '人類圖',
+  gene: '基因天命', number: '生命靈數', ninestar: '九星氣學', meihua: '梅花易數', maya: '瑪雅曆',
+};
 export const methods = {
-  bazi: '年以立春分界、月以十二節分界。日柱於 23:00 換日。日、時柱採出生地標準時間（遇夏令時間先扣除），未校正真太陽時。起運採三日折一年。',
-  ziwei: '紫微斗數採 iztro 預設安星與四化，農曆正月初一換年，晚子時以翌日排盤，閏月前十五日按本月、十六日起按次月安命身。時辰採出生地標準時間（遇夏令時間先扣除），未校正真太陽時。',
+  bazi: '年以立春分界、月以十二節分界。日柱於 23:00 換日。日、時柱採出生地標準時間（遇夏令時間先扣除）；選擇出生城市並勾選真太陽時，則改以真太陽時排盤。起運採三日折一年。',
+  ziwei: '紫微斗數採 iztro 預設安星與四化，農曆正月初一換年，晚子時以翌日排盤，閏月前十五日按本月、十六日起按次月安命身。時辰採出生地標準時間（遇夏令時間先扣除）；勾選真太陽時則改以真太陽時排盤。',
   hd: '採熱帶黃道、地心星曆及真月交點。設計時刻為太陽黃經比出生時刻早 88° 的時刻。交界附近的閘門或爻線會受出生時間精度與星曆差異影響。',
+  western: '熱帶黃道、地心視位置，北交點採真交點。宮位採 Placidus，高緯度無解時改用整宮制；上升與天頂需要出生城市。相位容許度：合、三分、對分 8°，四分 7°，六分 6°。',
+  vedic: '恆星黃道，歲差採 Lahiri（J2000 約 23°51′），羅睺採真交點。宮位採整宮制，上升（Lagna）需要出生城市；未選城市時以月亮星座為第一宮。Vimshottari 大運由出生時月亮所在星宿起算，一年以 365.25 日計。',
+  gene: '依人類圖的行星閘門與爻線排出：啟動序列（人格太陽、地球，設計太陽、地球）、金星序列（設計月亮、金星、火星，人格火星、金星）、珍珠序列（設計火星、木星，人格木星、太陽）。',
+  ninestar: '本命星以立春為年界：(11 − 西元年 mod 9)；月命星依節氣月與本命星所屬組別（一四七寅月起八白、三六九起五黃、二五八起二黑）逆行。本命盤以本命星入中宮順飛，南方在上。',
+  meihua: '採《梅花易數》年月日時起卦：農曆年支數＋月＋日除八取上卦，再加時支數除八取下卦、除六取動爻。互卦取二至四爻與三至五爻，變卦為動爻陰陽互換；動爻所在之卦為用、另一卦為體。農曆依出生地標準時間換算，23 時後仍以當日計。',
+  maya: '採 Dreamspell（13 月亮曆）卡數：以 2012-12-21 為 Kin 207 推算，2 月 29 日與 2 月 28 日同 Kin。神諭（指引、支持、挑戰、隱藏力量）依 Dreamspell 規則推算。',
   number: '生日八碼直接加總，逐級縮減，生命靈數及相關生日數保留 11、22、33。流年數加總分析年份及出生月日，縮減為 1–9。生日數字盤只計 1–9。',
 };
 const stems = '甲乙丙丁戊己庚辛壬癸';
@@ -35,7 +48,24 @@ export function birthInstant({ date, time, zone, later = false }) {
     .map(month => Temporal.PlainDate.from({ year:wall.year, month, day:1 }).toZonedDateTime(zone))
     .reduce((a,b) => a.offsetNanoseconds <= b.offsetNanoseconds ? a : b).offset;
   const standard = zoned.withTimeZone(standardOffset).toPlainDateTime();
-  return { wall, zoned, standard, dst: !standard.equals(wall), ambiguous: first.epochMilliseconds !== second.epochMilliseconds };
+  return { wall, zoned, standard, chart: standard, dst: !standard.equals(wall), ambiguous: first.epochMilliseconds !== second.epochMilliseconds };
+}
+
+export function resolvePlace({ place, lat, lon }) {
+  if (!place) return null;
+  if (place !== 'custom') return placeById[place] ?? null;
+  const la = Number(lat), lo = Number(lon);
+  if (lat === '' || lon === '' || !Number.isFinite(la) || !Number.isFinite(lo) || Math.abs(la) > 89.9 || Math.abs(lo) > 180) {
+    throw Error('請輸入有效的經緯度：緯度 −89.9 至 89.9，經度 −180 至 180。');
+  }
+  return { name: `自訂（${la}, ${lo}）`, lat: la, lon: lo };
+}
+// 真太陽時：出生瞬間在出生地的視太陽時。
+export function trueSolarTime(birth, place) {
+  const lmt = birth.zoned.withTimeZone('UTC').toPlainDateTime().add({ milliseconds: Math.round(place.lon / 15 * 3600000) });
+  const lmtHours = lmt.hour + lmt.minute / 60 + lmt.second / 3600;
+  const diff = ((apparentSolarHours(new Date(birth.zoned.epochMilliseconds), place) - lmtHours + 12) % 24 + 24) % 24 - 12;
+  return lmt.add({ milliseconds: Math.round(diff * 3600000) }).round({ smallestUnit: 'minute' });
 }
 
 function asSolar(p) {
@@ -50,7 +80,7 @@ function pillarOffset(pillar, direction) {
     branches[(branches.indexOf(pillar[1]) + direction + 12) % 12];
 }
 export function bazi(birth, sex) {
-  const clock = asSolar(birth.standard).getLunar();
+  const clock = asSolar(birth.chart).getLunar();
   const terms = asSolar(birth.zoned.withTimeZone('+08:00')).getLunar();
   const local = clock.getEightChar();
   local.setSect(1);
@@ -74,7 +104,7 @@ export function bazi(birth, sex) {
   const boundary = Date.parse(edge.toYmdHms().replace(' ','T') + '+08:00');
   const luckDays = Math.floor(Math.abs(boundary - birth.zoned.epochMilliseconds) / 720000);
   const luckYears = Math.floor(luckDays / 360), luckMonths = Math.floor(luckDays % 360 / 30);
-  const from = birth.standard.toPlainDate().add({years:luckYears,months:luckMonths,days:luckDays % 30});
+  const from = birth.chart.toPlainDate().add({years:luckYears,months:luckMonths,days:luckDays % 30});
   let pair = pillars[1].pair;
   const luck = Array.from({length:8}, (_,index) => {
     pair = pillarOffset(pair,forward ? 1 : -1);
@@ -89,6 +119,7 @@ export function bazi(birth, sex) {
     day: day + pillars[2].stemElement, pillars, counts, luck, forward,
     start: `${luckYears} 年 ${luckMonths} 個月 ${luckDays % 30} 天`,
     lunar: tc(clock.getYearInChinese()+'年'+clock.getMonthInChinese()+'月'+clock.getDayInChinese()),
+    lunarNumbers: { yearBranch: clock.getYearZhi(), month: clock.getMonth(), day: clock.getDay(), timeBranch: clock.getTimeZhi() },
   };
 }
 function dayPhase(day, branch) {
@@ -100,9 +131,9 @@ function dayPhase(day, branch) {
 }
 
 export function ziwei(birth, sex) {
-  const { standard } = birth;
-  const date = `${standard.year}-${standard.month}-${standard.day}`;
-  const chart = astro.bySolar(date, Math.floor((standard.hour + 1) / 2), sex, true, 'zh-TW');
+  const time = birth.chart;
+  const date = `${time.year}-${time.month}-${time.day}`;
+  const chart = astro.bySolar(date, Math.floor((time.hour + 1) / 2), sex, true, 'zh-TW');
   const palaces = chart.palaces.map(p => ({
     name:p.name === '僕役' ? '交友' : p.name,
     branch:p.earthlyBranch, stem:p.heavenlyStem,
@@ -245,12 +276,26 @@ export function numerology(date, year) {
 }
 export function calculate(input, year) {
   const birth = birthInstant(input);
+  const place = resolvePlace(input);
+  if (place && input.trueSolar) birth.chart = trueSolarTime(birth, place);
+  birth.place = place;
+  birth.trueSolar = !!(place && input.trueSolar);
+  const baziChart = bazi(birth,input.sex), hd = humanDesign(birth);
+  const beijing = birth.zoned.withTimeZone('+08:00');
+  const meihuaChart = meihua(baziChart.lunarNumbers);
   return {
-    input,birth,bazi:bazi(birth,input.sex),ziwei:ziwei(birth,input.sex),
-    hd:humanDesign(birth),number:numerology(input.date,year),
+    input,birth,bazi:baziChart,ziwei:ziwei(birth,input.sex),
+    western:western(birth,place),vedic:vedic(birth,place),hd,gene:geneKeys(hd),
+    number:numerology(input.date,year),
+    ninestar:ninestar({year:beijing.year,month:beijing.month,monthBranch:baziChart.pillars[1].branch}),
+    meihua:{...meihuaChart,lunar:baziChart.lunar,time:baziChart.lunarNumbers.timeBranch},
+    maya:maya(input.date),
   };
 }
 
+const signOf = lon => ['牡羊','金牛','雙子','巨蟹','獅子','處女','天秤','天蠍','射手','摩羯','水瓶','雙魚'][Math.floor(lon/30)];
+const fmt = lon => { const w = lon % 30, d = Math.floor(w), m = Math.round((w-d)*60); return m === 60 ? (d+1)+'°00′' : d+'°'+String(m).padStart(2,'0')+'′'; };
+const nineStarShort = n => '一二三四五六七八九'[n-1]+'白黑碧綠黃白赤白紫'[n-1];
 const names = keys => keys.map(key => centers[key].name).join('、') || '無';
 const astrologyTime = time => time.replace('T',' ').slice(0,16) + ' UTC';
 const starLine = stars => stars.map(s => s.name + (s.brightness ? '［'+s.brightness+'］' : '') + (s.mutagen ? '【化'+s.mutagen+'】' : '')).join('、') || '無';
@@ -280,6 +325,37 @@ const sections = {
     '人格啟動（閘門.爻）：'+c.personality.map(p => p.name+' '+p.gate+'.'+p.line).join('、'),
     '設計啟動（閘門.爻）：'+c.design.map(p => p.name+' '+p.gate+'.'+p.line).join('、'),
   ],
+  western: c => [
+    `太陽：${c.sun}｜月亮：${c.moon}｜上升：${c.rising ?? '未提供出生城市'}${c.houseSystem ? '｜宮位制：'+c.houseSystem : ''}`,
+    ...(c.asc ? [`上升點 ${c.asc.sign} ${c.asc.degree}｜天頂 ${c.mc.sign} ${c.mc.degree}`] : []),
+    ...c.planets.map(p => `${p.name} ${p.sign} ${p.degree}${p.retro ? '（逆行）' : ''}${p.house ? '｜第 '+p.house+' 宮' : ''}`),
+    ...(c.cusps ? ['宮頭：'+c.cusps.map((x,i) => (i+1)+'宮 '+signOf(x)+' '+fmt(x)).join('、')] : []),
+    '元素分布：'+Object.entries(c.balance.element).map(([k,v]) => k+v).join('、')+'｜模式分布：'+Object.entries(c.balance.mode).map(([k,v]) => k+v).join('、'),
+    '主要相位：'+(c.aspects.map(a => `${a.a}${a.type}${a.b}（容許 ${a.orb.toFixed(1)}°）`).join('、') || '無'),
+  ],
+  vedic: c => [
+    `歲差（Lahiri）：${c.ayanamsa.toFixed(3)}°｜上升（Lagna）：${c.lagna ? c.lagna.rashi+' '+c.lagna.degree+'，'+c.lagna.nakshatra.name+'（'+c.lagna.nakshatra.sanskrit+'）'+c.lagna.nakshatra.pada+' 足，宮主 '+c.lagna.lord : '未提供出生城市，以月亮星座為第一宮'}`,
+    `月亮星座：${c.moonSign}｜月亮星宿：${c.moonNakshatra.name}（${c.moonNakshatra.sanskrit}）第 ${c.moonNakshatra.pada} 足`,
+    ...c.grahas.map(g => `${g.name} ${g.rashi} ${g.degree}${g.retro ? '（逆行）' : ''}｜${g.nakshatra.name}（${g.nakshatra.sanskrit}）${g.nakshatra.pada} 足｜第 ${g.house} 宮`),
+    'Vimshottari 大運：'+c.dashas.map((d,i) => `${d.lord}（${d.from}–${d.to}${i===0 ? '，出生時剩 '+d.balance.toFixed(1)+' 年' : ''}）`).join('、'),
+  ],
+  gene: c => Object.entries(geneSequences).flatMap(([key,label]) => [
+    label+'：'+c.filter(s => s.sequence === key).map(s => `${s.sphere} ${s.key}.${s.line}（${s.source}）`).join('、'),
+  ]),
+  ninestar: c => [
+    `本命星：${c.mainName}（${c.solarYear} 年，立春為界）｜月命星：${c.monthName}（${c.monthBranch}月）`,
+    '本命盤（本命星入中宮）：'+c.chart.map(p => `${p.direction}${p.trigram}宮 ${nineStarShort(p.star)}`).join('、'),
+  ],
+  meihua: c => [
+    `起卦：農曆${c.lunar} ${c.time}時｜年支數＋月＋日＝${c.base}，再加時支數＝${c.total}`,
+    `本卦：${c.original.name}（第 ${c.original.number} 卦）｜動爻：${['初','二','三','四','五','上'][c.moving-1]}爻`,
+    `互卦：${c.mutual.name}｜變卦：${c.changed.name}`,
+    `體卦：${c.body.name}（${c.body.element}）｜用卦：${c.use.name}（${c.use.element}）｜${c.relation}`,
+  ],
+  maya: c => [
+    `Kin ${c.kin}：${c.name}｜所屬波符：${c.wavespell.seal}`,
+    `指引：${c.oracle.guide.name}｜支持：${c.oracle.analog.name}｜挑戰：${c.oracle.antipode.name}｜隱藏力量：${c.oracle.occult.name}`,
+  ],
   number: c => [
     `生命靈數：${c.life}（${c.keyword}）`,
     `計算：${c.digits.join(' + ')} = ${c.steps.join(' → ')}`,
@@ -292,18 +368,23 @@ export function exportPrompt(result, selected, focus) {
   const keys = selected === 'all' ? Object.keys(chartNames) : [selected];
   const intro = [
     '請用台灣繁體中文解讀以下命盤，把術數視為象徵參考。先摘要，再用盤中具體依據解讀優勢、可能盲點與可驗證的行動建議。',
-    ...(keys.length > 1 ? ['先逐一解讀四種系統，再整理重疊的主題與可能相異的觀點。引用每個判斷對應的命盤資料，避免硬把四個系統套成同一個結論。'] : []),
+    ...(keys.length > 1 ? ['先逐一解讀各個系統，再整理重疊的主題與可能相異的觀點。引用每個判斷對應的命盤資料，避免硬把不同系統套成同一個結論。'] : []),
     '請沿用下列排盤資料與規則。若有流派差異或資料不足，請列出不確定處。避免把象徵推論寫成確定會發生的事件。',
     focus.trim() ? '我想優先了解：'+focus.trim() : '',
   ].filter(Boolean);
-  const numericalOnly = selected === 'number';
+  const numericalOnly = keys.every(key => key === 'number' || key === 'maya');
+  const needsSex = keys.some(key => key === 'bazi' || key === 'ziwei');
+  const timeNote = birth.trueSolar
+    ? [`八字與紫微以真太陽時 ${birth.chart.toString().replace('T',' ').slice(0,16)} 排盤。`]
+    : birth.dst ? [`出生時間為夏令時間，八字與紫微已換算為標準時間 ${birth.standard.toString().replace('T',' ').slice(0,16)}。`] : [];
   const info = [
     input.name ? '稱呼：'+input.name : '',
     `出生日期（國曆）：${input.date}`,
     ...(!numericalOnly ? [
       `出生時間：${input.time}｜出生地時區：${input.zone}（UTC${birth.zoned.offset}）`,
-      ...(keys.includes('bazi') || keys.includes('ziwei') ? [`排盤性別：${input.sex}`] : []),
-      ...(birth.dst ? [`出生時間為夏令時間，八字與紫微已換算為標準時間 ${birth.standard.toString().replace('T',' ').slice(0,16)}。`] : []),
+      ...(birth.place ? [`出生地：${birth.place.name}（緯度 ${birth.place.lat}，經度 ${birth.place.lon}）`] : []),
+      ...(needsSex ? [`排盤性別：${input.sex}`] : []),
+      ...(needsSex ? timeNote : []),
       ...(birth.ambiguous ? [`出生時間遇時鐘回調，採用${input.later ? '第二次' : '第一次'}出現的時間。`] : []),
     ] : []),
   ].filter(Boolean);

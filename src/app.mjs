@@ -1,4 +1,7 @@
-import { birthInstant, calculate, chartNames, centers, exportPrompt, methods, numerology } from './charts.mjs';
+import { birthInstant, calculate, chartNames, centers, exportPrompt, methods, numerology, geneSequences } from './charts.mjs';
+import { places, placeById } from './places.mjs';
+import { wheelSVG } from './wheel.mjs';
+import { trigrams } from './systems.mjs';
 import { drawBodygraph } from './bodygraph.mjs';
 
 const byId = id => document.getElementById(id);
@@ -8,6 +11,7 @@ const dateField = byId('birth-date'), timeField = byId('birth-time'), zoneField 
 const dateDisplay = byId('birth-date-display'), timeDisplay = byId('birth-time-display');
 const dateFormat = new Intl.DateTimeFormat('zh-TW',{dateStyle:'long',timeZone:'UTC'});
 const timeFormat = new Intl.DateTimeFormat('zh-TW',{hour:'numeric',minute:'2-digit',hour12:true,timeZone:'UTC'});
+const placeField = byId('birth-place'), coords = byId('custom-coords'), latField = byId('birth-lat'), lonField = byId('birth-lon'), solarField = byId('true-solar');
 const repeatedField = byId('repeated-field'), laterField = byId('birth-later'), nameField = byId('birth-name');
 const chartArea = byId('chart'), tabs = Array.from(document.querySelectorAll('[role="tab"]'));
 const promptField = byId('prompt-text'), scope = byId('export-scope'), focus = byId('focus');
@@ -38,10 +42,25 @@ for (const id of Intl.supportedValuesOf?.('timeZone') ?? []) {
   (zoneGroups[region] ??= []).push([id,id.replaceAll('_',' ')]);
 }
 for (const [region,zones] of Object.entries(zoneGroups)) optGroup(region,zones);
+placeField.append(new Option('不指定',''));
+for (const [label,list] of places) {
+  const group = document.createElement('optgroup');
+  group.label = label;
+  for (const p of list) group.append(new Option(p.name,p.name));
+  placeField.append(group);
+}
+placeField.append(new Option('自訂經緯度…','custom'));
+function syncPlace() {
+  coords.hidden = placeField.value !== 'custom';
+  solarField.disabled = !placeField.value;
+  if (!placeField.value) solarField.checked = false;
+}
 
 function readInput() {
   return { name:nameField.value.trim(), date:dateField.value, time:timeField.value, zone:zoneField.value,
-    sex:new FormData(form).get('sex'), later:!repeatedField.hidden && laterField.value === '1' };
+    sex:new FormData(form).get('sex'), later:!repeatedField.hidden && laterField.value === '1',
+    place:placeField.value, lat:placeField.value === 'custom' ? latField.value : '', lon:placeField.value === 'custom' ? lonField.value : '',
+    trueSolar:!!placeField.value && solarField.checked };
 }
 function checkAmbiguous() {
   repeatedField.hidden = true;
@@ -54,6 +73,9 @@ function fillSample() {
   dateField.value = demo.date;
   timeField.value = demo.time;
   zoneField.value = demo.zone;
+  placeField.value = '台北';
+  solarField.checked = false;
+  syncPlace();
   form.querySelector('[value="女"]').checked = true;
   laterField.value = '0';
   generate(true);
@@ -155,11 +177,78 @@ function numberView(c) {
     <p class="subtext">將年份和出生月日的各位數字加總，縮減為個位數。${c.personalSteps.join(' → ')}</p>
     <label class="field number-year">分析年份<input type="number" id="number-year" min="1901" max="2099" value="${c.year}"></label></details>`;
 }
-const views = {bazi:baziView,ziwei:ziweiView,hd:hdView,number:numberView};
+
+/* ---------- 新增系統 ---------- */
+const deg = p => `${p.sign} ${p.degree}`;
+function westernView(c) {
+  return header('western',`太陽${c.sun}・月亮${c.moon}・上升${c.rising ?? '（需出生城市）'}`,c.houseSystem ? c.houseSystem.split('（')[0] : '未選城市') +
+    `<div class="zi-stats">${chip('太陽 '+c.sun)}${chip('月亮 '+c.moon)}${c.asc ? chip('上升 '+deg(c.asc))+chip('天頂 '+deg(c.mc)) : ''}</div>
+    ${c.hasPlace ? '' : '<p class="notice soft">未選擇出生城市：行星星座照常計算，上升、天頂與宮位會略過。</p>'}
+    <div class="astro-layout">${wheelSVG(c)}
+    <div class="table-scroll"><table aria-label="行星位置"><thead><tr><th scope="col">行星</th><th scope="col">星座度數</th>${c.hasPlace ? '<th scope="col">宮</th>' : ''}</tr></thead>
+    <tbody>${c.planets.map(p => `<tr><th scope="row">${p.name}${p.retro ? ' <span class="retro">逆</span>' : ''}</th><td>${deg(p)}</td>${c.hasPlace ? '<td>'+p.house+'</td>' : ''}</tr>`).join('')}</tbody></table></div></div>
+    <div class="elements"><span>元素</span>${Object.entries(c.balance.element).map(([k,v]) => `<span>${k} ${v}</span>`).join('')}<span class="gap"></span>${Object.entries(c.balance.mode).map(([k,v]) => `<span>${k} ${v}</span>`).join('')}</div>
+    <details class="chart-extra"><summary>相位${c.cusps ? '與宮頭' : ''}</summary>
+    <p class="subtext">${c.aspects.map(a => `${a.a}${a.type}${a.b}（${a.orb.toFixed(1)}°）`).join('、') || '無主要相位'}</p>
+    ${c.cusps ? `<table aria-label="宮頭"><tbody>${c.cusps.map((x,i) => `<tr><th scope="row">第 ${i+1} 宮</th><td>${['牡羊','金牛','雙子','巨蟹','獅子','處女','天秤','天蠍','射手','摩羯','水瓶','雙魚'][Math.floor(x/30)]} ${Math.floor(x%30)}°${String(Math.round(x%1*60)%60).padStart(2,'0')}′</td></tr>`).join('')}</tbody></table>` : ''}</details>`;
+}
+const southIndian = ['雙魚','白羊','金牛','雙子','水瓶','','','巨蟹','摩羯','','','獅子','射手','天蠍','天秤','處女'];
+function vedicView(c) {
+  const today = new Date().toISOString().slice(0,10);
+  const lagnaRashi = c.lagna ? c.lagna.rashi : null;
+  return header('vedic',`恆星黃道・Lahiri 歲差 ${c.ayanamsa.toFixed(2)}°`,c.lagna ? '上升 '+c.lagna.rashi : '以月亮為命宮') +
+    `<div class="zi-stats">${c.lagna ? chip('上升 '+c.lagna.rashi+' '+c.lagna.degree) : ''}${chip('月亮星座 '+c.moonSign)}${chip('月宿 '+c.moonNakshatra.name+' '+c.moonNakshatra.pada+' 足')}</div>
+    <div class="zi-grid vedic-grid"><div class="zi-middle"><div class="medal" aria-hidden="true">✶</div><strong>南印度式命盤</strong><span>${lagnaRashi ? '「上」為上升' : '未選出生城市'}</span></div>
+    ${southIndian.map((name,i) => name ? `<div class="zi-cell${name === (lagnaRashi ?? c.moonSign) ? ' lagna' : ''}" style="grid-area:${Math.floor(i/4)+1}/${i%4+1}">
+      <span class="palace-top"><strong>${name}</strong>${name === lagnaRashi ? '<small>上</small>' : ''}</span>
+      <span class="star-list">${c.grahas.filter(g => g.rashi === name).map(g => g.name+(g.retro?'<b>R</b>':'')).join('<br>') || ''}</span></div>` : '').join('')}</div>
+    <details class="chart-extra"><summary>行星星宿與 Vimshottari 大運</summary>
+    <div class="table-scroll"><table aria-label="吠陀行星"><thead><tr><th scope="col">行星</th><th scope="col">星座</th><th scope="col">星宿</th><th scope="col">宮</th></tr></thead>
+    <tbody>${c.grahas.map(g => `<tr><th scope="row">${g.name}</th><td>${g.rashi} ${g.degree}</td><td>${g.nakshatra.name} ${g.nakshatra.pada}</td><td>${g.house}</td></tr>`).join('')}</tbody></table></div>
+    <table aria-label="Vimshottari 大運"><thead><tr><th scope="col">大運</th><th scope="col">期間</th></tr></thead>
+    <tbody>${c.dashas.map(d => `<tr class="${d.from <= today && today < d.to ? 'current' : ''}"><th scope="row">${d.lord}（${d.years} 年）</th><td>${d.from} – ${d.to}</td></tr>`).join('')}</tbody></table></details>`;
+}
+function geneView(c) {
+  return header('gene','由人類圖行星閘門推出的三大序列',c[0].key+'.'+c[0].line) +
+    Object.entries(geneSequences).map(([key,label]) => `<h4 class="seq-title">${label}</h4><div class="gene-grid">${
+      c.filter(s => s.sequence === key).map(s => `<div class="gene-cell"><span>${s.sphere.split(' ')[0]}</span><strong>${s.key}<small>.${s.line}</small></strong><small>${s.sphere.split(' ').slice(1).join(' ')}・${s.source}</small></div>`).join('')
+    }</div>`).join('') + '<p class="subtext">數字為基因天命 Key 編號與爻線，可貼到 AI 文本讓它解讀陰影、天賦與至高天賦。</p>';
+}
+const starClass = n => ['','water','earth','wood','wood','earth','metal','metal','earth','fire'][n];
+function ninestarView(c) {
+  return header('ninestar',`${c.solarYear} 年（立春為界）・${c.monthBranch}月`,c.mainName) +
+    `<div class="number-main"><div class="number-hero"><span>本命星</span><strong class="star-${starClass(c.main)}">${'一二三四五六七八九'[c.main-1]}</strong><span>${c.mainName}</span><small>五行屬${c.element}</small></div>
+    <div class="nine-grid" aria-label="本命盤，南方在上">${c.chart.map(p => `<div class="nine-cell${p.palace === 5 ? ' center' : ''}"><small>${p.direction}</small><b class="star-${starClass(p.star)}">${'一二三四五六七八九'[p.star-1]}</b><small>${p.trigram}</small></div>`).join('')}</div></div>
+    <div class="number-stats">${chip('月命星 '+c.monthName)}${chip('本命五行 '+c.element)}${chip('月命五行 '+c.monthElement)}</div>
+    <p class="subtext">本命盤以本命星入中宮飛佈，南方在上。</p>`;
+}
+const lineNames = ['初','二','三','四','五','上'];
+function hexagramView(h,label,moving) {
+  return `<figure class="hexagram"><figcaption>${label}</figcaption><div class="hex-lines">${[...h.lines].map((yang,i) => ({yang,i})).reverse()
+    .map(({yang,i}) => `<span class="${yang ? 'yang' : 'yin'}${moving === i+1 ? ' moving' : ''}"></span>`).join('')}</div>
+    <strong>${h.name}</strong><small>第 ${h.number} 卦・${trigrams[h.upper].name}上${trigrams[h.lower].name}下</small></figure>`;
+}
+function meihuaView(c) {
+  return header('meihua',`農曆${c.lunar} ${c.time}時起卦`,c.original.name) +
+    `<div class="hex-row">${hexagramView(c.original,'本卦',c.moving)}${hexagramView(c.mutual,'互卦')}${hexagramView(c.changed,'變卦')}</div>
+    <div class="number-stats">${chip(lineNames[c.moving-1]+'爻動')}${chip('體 '+c.body.name+c.body.element)}${chip('用 '+c.use.name+c.use.element)}${chip(c.relation)}</div>
+    <p class="subtext">年支數＋月＋日＝${c.base}，除八取上卦；再加時支數＝${c.total}，除八取下卦、除六取動爻。</p>`;
+}
+const sealColor = name => ({紅:'red',白:'white',藍:'blue',黃:'yellow'})[name[0]];
+const kinCell = (label,k,cls) => `<div class="kin-cell ${cls} seal-${sealColor(k.name)}"><small>${label}</small><b>Kin ${k.kin}</b><span>${k.name.replace('（','<br>（')}</span></div>`;
+function mayaView(c) {
+  const self = {kin:c.kin,name:c.name};
+  return header('maya','Dreamspell 13 月亮曆・生日卡',`Kin ${c.kin}`) +
+    `<div class="kin-cross">${kinCell('指引',c.oracle.guide,'guide')}${kinCell('挑戰',c.oracle.antipode,'antipode')}${kinCell('主印記',self,'destiny')}${kinCell('支持',c.oracle.analog,'analog')}${kinCell('隱藏力量',c.oracle.occult,'occult')}</div>
+    <div class="number-stats">${chip('圖騰 '+c.seal)}${chip('調性 '+c.toneNumber+' '+c.tone)}${chip('波符 '+c.wavespell.seal)}</div>`;
+}
+const views = {bazi:baziView,ziwei:ziweiView,western:westernView,vedic:vedicView,hd:hdView,gene:geneView,number:numberView,ninestar:ninestarView,meihua:meihuaView,maya:mayaView};
 function render() {
   const {input,birth} = result;
   byId('result-meta').textContent = [isDemo ? '範例命盤' : input.name, input.date+' '+input.time, 'UTC'+birth.zoned.offset,
-    birth.dst ? '夏令時間，八字／紫微以標準時間 '+birth.standard.toString().slice(11,16)+' 排盤' : ''].filter(Boolean).join(' · ');
+    birth.place ? birth.place.name : '',
+    birth.trueSolar ? '真太陽時 '+birth.chart.toString().slice(11,16)
+      : birth.dst ? '夏令時間，八字／紫微以標準時間 '+birth.standard.toString().slice(11,16)+' 排盤' : ''].filter(Boolean).join(' · ');
   chartArea.innerHTML = views[active](result[active]);
   if (active === 'ziwei') showPalace(result.ziwei.palaces.findIndex(p => p.name === '命宮'));
   if (active === 'hd') drawBodygraph(byId('bodygraph'),result.hd);
@@ -177,7 +266,7 @@ function notify(message) {
 async function copyText(selection) {
   if (!ensureResult()) return;
   const content = exportPrompt(result,selection,focus.value);
-  const label = selection === 'all' ? '四盤' : chartNames[selection];
+  const label = selection === 'all' ? '全部' : chartNames[selection];
   copyHelp.hidden = true;
   try {
     if (navigator.clipboard?.writeText) {
@@ -217,7 +306,7 @@ function downloadPrompt() {
   const url = URL.createObjectURL(new Blob([promptField.value],{type:'text/plain;charset=utf-8'}));
   const link = document.createElement('a');
   link.href = url;
-  link.download = '命盤研習所-'+(scope.value === 'all' ? '四盤' : chartNames[active])+'.txt';
+  link.download = '命盤研習所-'+(scope.value === 'all' ? '全部命盤' : chartNames[active])+'.txt';
   document.body.append(link);
   link.click();
   link.remove();
@@ -231,7 +320,12 @@ form.addEventListener('submit',e => {
   }
 });
 form.addEventListener('input',e => {
-  if ([dateField,timeField,zoneField].includes(e.target)) {
+  if (e.target === placeField) {
+    syncPlace();
+    const place = placeById[placeField.value];
+    if (place) zoneField.value = place.zone;
+  }
+  if ([dateField,timeField,zoneField,placeField].includes(e.target)) {
     laterField.value = '0';
     checkAmbiguous();
   }
@@ -249,12 +343,14 @@ function selectTab(tab) {
     item.tabIndex = item === tab ? 0 : -1;
   }
   chartArea.setAttribute('aria-labelledby',tab.id);
+  tab.scrollIntoView({block:'nearest',inline:'nearest'});
   render();
 }
 tabs.forEach((tab,i) => {
   tab.addEventListener('click',() => selectTab(tab));
   tab.addEventListener('keydown',e => {
-    const index = {ArrowRight:(i+1)%4,ArrowLeft:(i+3)%4,Home:0,End:3}[e.key];
+    const count = tabs.length;
+    const index = {ArrowRight:(i+1)%count,ArrowLeft:(i+count-1)%count,Home:0,End:count-1}[e.key];
     if (index == null) return;
     e.preventDefault();
     selectTab(tabs[index]);
@@ -282,6 +378,8 @@ const sources = {
   bazi:['lunar-javascript','https://github.com/6tail/lunar-javascript'],
   ziwei:['iztro','https://github.com/SylarLong/iztro'],
   hd:['Astronomy Engine','https://github.com/cosinekitty/astronomy'],
+  western:['Astronomy Engine','https://github.com/cosinekitty/astronomy'],
+  vedic:['Astronomy Engine','https://github.com/cosinekitty/astronomy'],
 };
 byId('method-list').innerHTML = Object.entries(methods).map(([key,value]) => {
   const source = sources[key];

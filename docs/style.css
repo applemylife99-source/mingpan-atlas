@@ -230,3 +230,65 @@ canvas { display:block; width:100%; max-width:380px; height:auto; margin:auto; b
 #toast:empty { display:none; }
 .pillar-meta span { display:block; }
 .pillar-meta .hidden-label { margin-top:4px; font-size:.72rem; color:var(--soft); }
+
+/* 2026-12 新增系統 */
+.tabs { grid-template-columns:repeat(5,minmax(0,1fr)); }
+.coords { display:grid; grid-template-columns:1fr 1fr; gap:10px; }
+.place-options { display:grid; gap:4px; margin-top:-4px; }
+.check { display:flex; align-items:center; gap:8px; font-size:.875rem; font-weight:600; cursor:pointer; }
+.check input { width:18px; height:18px; accent-color:#b99af9; margin:0; }
+.check:has(input:disabled) { opacity:.5; cursor:default; }
+.notice.soft { color:var(--muted); background:#1f1a2e; border-color:#3a3050; }
+.astro-layout { display:grid; grid-template-columns:minmax(0,1.1fr) minmax(180px,.9fr); gap:14px; align-items:start; }
+.wheel { width:100%; max-width:380px; height:auto; margin:auto; display:block; }
+.retro { color:#f6a0b7; font-size:.72rem; }
+.elements .gap { width:8px; padding:0!important; border:0!important; background:none!important; }
+.vedic-grid .zi-cell { min-height:78px; }
+.vedic-grid .zi-cell.lagna { border-color:#ac8ee3; background:#2a2040; }
+.vedic-grid .star-list b { color:#f6a0b7; font-size:.68rem; margin-left:2px; }
+tr.current th,tr.current td { color:var(--mint); }
+.seq-title { font-size:.95rem; color:var(--strong); margin:14px 0 8px; }
+.seq-title:first-of-type { margin-top:0; }
+.gene-grid { display:grid; grid-template-columns:repeat(auto-fill,minmax(118px,1fr)); gap:7px; }
+.gene-cell { border:1px solid #3d3152; background:#151323; border-radius:10px; padding:9px 10px; display:grid; gap:2px; }
+.gene-cell span { font-size:.84rem; color:#ebe0fb; font-weight:650; }
+.gene-cell strong { font-size:1.7rem; line-height:1.15; color:var(--strong); }
+.gene-cell strong small { font-size:.95rem; color:var(--muted); }
+.gene-cell > small { color:var(--soft); font-size:.72rem; }
+.nine-grid { display:grid; grid-template-columns:repeat(3,1fr); gap:5px; }
+.nine-cell { border:1px solid var(--border); border-radius:8px; text-align:center; padding:5px 2px; display:grid; background:#151323; }
+.nine-cell.center { border-color:#8c72ba; background:#261c38; }
+.nine-cell b { font-size:1.35rem; line-height:1.3; }
+.nine-cell small { font-size:.7rem; color:var(--muted); }
+.star-water { color:#a8d3fc; }.star-earth { color:#f4c29e; }.star-wood { color:#a4ddaa; }.star-metal { color:#f4dc9b; }.star-fire { color:#ffacb0; }
+.hex-row { display:grid; grid-template-columns:repeat(3,minmax(0,1fr)); gap:8px; }
+.hexagram { margin:0; border:1px solid #3d3152; background:#151323; border-radius:12px; padding:12px 8px; text-align:center; display:grid; gap:6px; justify-items:center; }
+.hexagram:first-child { border-color:#8c72ba; background:#261c38; }
+.hexagram figcaption { font-size:.8rem; color:var(--muted); }
+.hexagram strong { font-size:1.05rem; }
+.hexagram small { font-size:.72rem; color:var(--soft); }
+.hex-lines { display:grid; gap:6px; width:min(92px,100%); padding:4px 0; }
+.hex-lines span { height:9px; border-radius:2px; position:relative; }
+.hex-lines .yang { background:var(--lavender); }
+.hex-lines .yin { background:linear-gradient(90deg,var(--lavender) 0 42%,transparent 42% 58%,var(--lavender) 58%); }
+.hex-lines .moving { outline:2px solid #f6a0b7; outline-offset:2px; }
+.kin-cross { display:grid; grid-template-columns:repeat(3,minmax(0,1fr)); grid-template-areas:". guide ." "antipode destiny analog" ". occult ."; gap:7px; max-width:460px; margin:auto; }
+.kin-cell { border:1px solid #3d3152; background:#151323; border-radius:10px; padding:8px 6px; text-align:center; display:grid; gap:1px; font-size:.8rem; }
+.kin-cell small { color:var(--muted); font-size:.7rem; }
+.kin-cell b { font-size:.95rem; }
+.kin-cell.guide { grid-area:guide; }.kin-cell.antipode { grid-area:antipode; }.kin-cell.analog { grid-area:analog; }.kin-cell.occult { grid-area:occult; }
+.kin-cell.destiny { grid-area:destiny; border-color:#8c72ba; background:#261c38; }
+.kin-cell.destiny b { font-size:1.15rem; }
+.seal-red b { color:#ffacb0; }.seal-white b { color:#f6f2ff; }.seal-blue b { color:#a8d3fc; }.seal-yellow b { color:#f4dc9b; }
+@media (max-width:930px) { .astro-layout { grid-template-columns:1fr; } }
+@media (max-width:720px) {
+  .tabs { display:flex; overflow-x:auto; scrollbar-width:none; scroll-snap-type:x proximity; }
+  .tabs::-webkit-scrollbar { display:none; }
+  .tabs button { flex:0 0 auto; padding-inline:12px; scroll-snap-align:start; white-space:nowrap; }
+  #birth-form > .coords,#birth-form > .place-options { grid-column:1/-1; }
+  .place-options { margin-top:0; }
+}
+@media (max-width:390px) {
+  .hex-row { gap:4px; }.hexagram { padding:9px 3px; }.hexagram strong { font-size:.92rem; }
+  .gene-grid { grid-template-columns:repeat(2,minmax(0,1fr)); }
+}

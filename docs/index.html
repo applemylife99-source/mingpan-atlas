@@ -4,20 +4,20 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="theme-color" content="#11101c">
-<meta name="description" content="一次輸入出生資料，排出八字、紫微斗數、人類圖與生命靈數，並複製 AI 解讀文本。">
-<title>命盤研習所｜八字・紫微斗數・人類圖・生命靈數</title>
+<meta name="description" content="一次輸入出生資料，排出八字、紫微斗數、西洋與吠陀占星、人類圖、基因天命、生命靈數、九星氣學、梅花易數與瑪雅曆，並複製 AI 解讀文本。">
+<title>命盤研習所｜一組生日，十種命盤</title>
 <link rel="icon" href="./favicon.svg" type="image/svg+xml">
 <meta property="og:type" content="website">
 <meta property="og:site_name" content="命盤研習所">
-<meta property="og:title" content="命盤研習所｜一組生日，四種命盤">
-<meta property="og:description" content="輸入一次出生資料，排出八字、紫微斗數、人類圖與生命靈數，並一鍵複製 AI 解讀文本。">
+<meta property="og:title" content="命盤研習所｜一組生日，十種命盤">
+<meta property="og:description" content="輸入一次出生資料，排出八字、紫微、西洋與吠陀占星、人類圖、基因天命、生命靈數、九星氣學、梅花易數與瑪雅曆，一鍵複製 AI 解讀文本。">
 <meta property="og:url" content="https://applemylife99-source.github.io/mingpan-atlas/">
-<meta property="og:image" content="https://applemylife99-source.github.io/mingpan-atlas/og.png">
+<meta property="og:image" content="https://applemylife99-source.github.io/mingpan-atlas/og.png?v=2">
 <meta property="og:image:width" content="1200">
 <meta property="og:image:height" content="630">
 <meta name="twitter:card" content="summary_large_image">
-<link rel="stylesheet" href="./style.css?v=5">
-<script src="./app.js?v=6" defer></script>
+<link rel="stylesheet" href="./style.css?v=6">
+<script src="./app.js?v=7" defer></script>
 </head>
 <body>
 <header class="topbar">
@@ -29,8 +29,8 @@
 <main class="frame">
   <section class="hero" aria-labelledby="headline">
     <div class="hero-content">
-      <h1 id="headline">一組生日，<br class="mobile-break"><em>四種命盤</em></h1>
-      <p>排出八字、紫微斗數、人類圖與生命靈數，<br class="desktop-break">一鍵複製完整命盤與提問，交給你慣用的 AI 解讀。</p>
+      <h1 id="headline">一組生日，<br class="mobile-break"><em>十種命盤</em></h1>
+      <p>八字、紫微、西洋與吠陀占星、人類圖、基因天命、<br class="desktop-break">生命靈數、九星氣學、梅花易數、瑪雅曆，一鍵複製交給 AI 解讀。</p>
     </div>
     <div class="art" aria-hidden="true">
       <div class="orbit outer"><i></i></div><div class="orbit mid"><i></i></div><div class="orbit inner"></div>
@@ -58,7 +58,16 @@
             <span id="birth-time-display" class="picker-value" aria-hidden="true"></span>
           </span>
         </label>
+        <label class="field">出生城市 <span class="optional">選填</span><select id="birth-place" name="place"></select></label>
+        <div class="coords" id="custom-coords" hidden>
+          <label class="field">緯度<input id="birth-lat" name="lat" type="number" step="0.001" min="-89.9" max="89.9" inputmode="decimal" placeholder="北緯為正，如 25.033"></label>
+          <label class="field">經度<input id="birth-lon" name="lon" type="number" step="0.001" min="-180" max="180" inputmode="decimal" placeholder="東經為正，如 121.565"></label>
+        </div>
         <label class="field">出生地時區<select required id="birth-zone" name="zone"></select></label>
+        <div class="place-options">
+          <label class="check"><input type="checkbox" id="true-solar" name="trueSolar" disabled><span>八字、紫微改用真太陽時</span></label>
+          <small id="place-hint">選擇出生城市後，可排上升星座、宮位與吠陀上升。</small>
+        </div>
         <label class="field" id="repeated-field" hidden>夏令時間回調<select name="later" id="birth-later"><option value="0">第一次出現的時間</option><option value="1">第二次出現的時間</option></select></label>
         <fieldset class="field sex-field">
           <legend>排盤性別</legend>
@@ -66,21 +75,27 @@
           <small>供八字大運與紫微大限排盤使用。</small>
         </fieldset>
         <p id="form-error" class="form-error" role="alert" hidden></p>
-        <button class="primary generate" type="submit"><span aria-hidden="true">✧</span> 排出四種命盤</button>
+        <button class="primary generate" type="submit"><span aria-hidden="true">✧</span> 排出十種命盤</button>
         <p class="privacy"><span aria-hidden="true">◇</span> 出生資料在瀏覽器內運算。</p>
       </form>
     </aside>
     <section class="results" aria-labelledby="results-title">
       <div class="result-top">
         <div><h2 id="results-title">命盤總覽</h2><p id="result-meta" class="subtext"></p></div>
-        <button class="secondary" id="top-export" type="button">複製四盤文本</button>
+        <button class="secondary" id="top-export" type="button">複製全部文本</button>
       </div>
       <p id="changed" class="notice" hidden>出生資料已變更。重新排盤或複製文本時會更新結果。</p>
       <nav class="tabs" role="tablist" aria-label="命盤系統">
-        <button type="button" role="tab" id="tab-bazi" aria-controls="chart" aria-selected="true" data-key="bazi"><span class="tab-icon">▥</span>八字</button>
-        <button type="button" role="tab" id="tab-ziwei" aria-controls="chart" aria-selected="false" data-key="ziwei" tabindex="-1"><span class="tab-icon">⊞</span>紫微斗數</button>
-        <button type="button" role="tab" id="tab-hd" aria-controls="chart" aria-selected="false" data-key="hd" tabindex="-1"><span class="tab-icon">◇</span>人類圖</button>
-        <button type="button" role="tab" id="tab-number" aria-controls="chart" aria-selected="false" data-key="number" tabindex="-1"><span class="tab-icon">#</span>生命靈數</button>
+        <button type="button" role="tab" id="tab-bazi" aria-controls="chart" aria-selected="true" data-key="bazi"><span class="tab-icon" aria-hidden="true">▥</span>八字</button>
+        <button type="button" role="tab" id="tab-ziwei" aria-controls="chart" aria-selected="false" data-key="ziwei" tabindex="-1"><span class="tab-icon" aria-hidden="true">⊞</span>紫微斗數</button>
+        <button type="button" role="tab" id="tab-western" aria-controls="chart" aria-selected="false" data-key="western" tabindex="-1"><span class="tab-icon" aria-hidden="true">☉</span>西洋占星</button>
+        <button type="button" role="tab" id="tab-vedic" aria-controls="chart" aria-selected="false" data-key="vedic" tabindex="-1"><span class="tab-icon" aria-hidden="true">✶</span>吠陀占星</button>
+        <button type="button" role="tab" id="tab-hd" aria-controls="chart" aria-selected="false" data-key="hd" tabindex="-1"><span class="tab-icon" aria-hidden="true">◇</span>人類圖</button>
+        <button type="button" role="tab" id="tab-gene" aria-controls="chart" aria-selected="false" data-key="gene" tabindex="-1"><span class="tab-icon" aria-hidden="true">⌬</span>基因天命</button>
+        <button type="button" role="tab" id="tab-number" aria-controls="chart" aria-selected="false" data-key="number" tabindex="-1"><span class="tab-icon" aria-hidden="true">#</span>生命靈數</button>
+        <button type="button" role="tab" id="tab-ninestar" aria-controls="chart" aria-selected="false" data-key="ninestar" tabindex="-1"><span class="tab-icon" aria-hidden="true">⁂</span>九星氣學</button>
+        <button type="button" role="tab" id="tab-meihua" aria-controls="chart" aria-selected="false" data-key="meihua" tabindex="-1"><span class="tab-icon" aria-hidden="true">☰</span>梅花易數</button>
+        <button type="button" role="tab" id="tab-maya" aria-controls="chart" aria-selected="false" data-key="maya" tabindex="-1"><span class="tab-icon" aria-hidden="true">◎</span>瑪雅曆</button>
       </nav>
       <article id="chart" class="card chart-card" role="tabpanel" aria-labelledby="tab-bazi" tabindex="0"></article>
       <section id="export" class="card export-card" aria-labelledby="export-title">
@@ -90,10 +105,10 @@
         <label class="field focus-label">想了解的主題 <span class="optional">選填</span><input id="focus" maxlength="200" placeholder="例如：我適合的工作方式與職涯發展"></label>
         <div class="export-actions">
           <button type="button" id="copy-single" class="secondary">複製八字文本</button>
-          <button type="button" id="copy-all" class="primary">複製四盤文本</button>
+          <button type="button" id="copy-all" class="primary">複製全部文本</button>
         </div>
         <details id="export-preview"><summary>預覽與下載解讀文本</summary>
-          <label class="field preview-label">預覽範圍<select id="export-scope"><option value="single">目前命盤</option><option value="all">全部四種命盤</option></select></label>
+          <label class="field preview-label">預覽範圍<select id="export-scope"><option value="single">目前命盤</option><option value="all">全部十種命盤</option></select></label>
           <p id="copy-help" class="notice" role="status" hidden>瀏覽器擋住了自動複製。可長按下方文字手動複製，或下載 .txt。</p>
           <div class="preview-actions">
             <button type="button" id="select-prompt" class="secondary">選取全文</button>
