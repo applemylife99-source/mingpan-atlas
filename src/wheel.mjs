@@ -33,7 +33,7 @@ export function wheelSVG(chart) {
       parts.push(`<text x="${f(hx)}" y="${f(hy)}" fill="#9189a8" font-size="9">${i + 1}</text>`);
     });
     for (const [label, lon] of [['ASC', chart.asc.lon], ['MC', chart.mc.lon]]) {
-      const [x, y] = point(lon, 180);
+      const [x, y] = point(lon, 184);
       parts.push(`<text x="${f(x)}" y="${f(y)}" fill="#d3c1ff" font-size="8.5" font-weight="700">${label}</text>`);
     }
   }
@@ -63,5 +63,5 @@ export function wheelSVG(chart) {
       parts.push(`<text x="${f(rx)}" y="${f(ry)}" fill="#f6a0b7" font-size="7.5">R</text>`);
     }
   }
-  return `<svg class="wheel" viewBox="0 0 ${size} ${size}" role="img" aria-label="西洋占星星盤，數據列於下方" text-anchor="middle" dominant-baseline="central" font-family="system-ui,sans-serif">${parts.join('')}</svg>`;
+  return `<svg class="wheel" viewBox="-16 -16 ${size + 32} ${size + 32}" role="img" aria-label="西洋占星星盤，數據列於下方" text-anchor="middle" dominant-baseline="central" font-family="system-ui,sans-serif">${parts.join('')}</svg>`;
 }
